@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>I'm sorry</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, #fff1f5 0%, #fce7f3 48%, #ede9fe 100%);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    /* Pastel 6-Digit Passcode Screen */
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      background: linear-gradient(160deg, #fff1f5 0%, #fce7f3 48%, #ede9fe 100%);
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+      touch-action: manipulation;
+    }
+    .lock-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .lock-icon {
+      width: 34px;
+      height: 34px;
+      filter: drop-shadow(0 4px 12px rgba(219, 39, 119, 0.2));
+    }
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      height: 18px;
+    }
+    .pin-dots.shake {
+      animation: pinShake 0.42s ease;
+    }
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+    .pin-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid rgba(159, 82, 117, 0.45);
+      background: transparent;
+      transition: background 0.16s ease, transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .pin-dot.filled {
+      background: #db2777;
+      border-color: #db2777;
+      transform: scale(1.18);
+      box-shadow: 0 0 12px rgba(219, 39, 119, 0.45);
+    }
+    .pin-dot.error {
+      background: #e11d48;
+      border-color: #e11d48;
+      box-shadow: 0 0 12px rgba(225, 29, 72, 0.55);
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      gap: 16px;
+      margin-top: 4px;
+    }
+    .key-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(219, 39, 119, 0.18);
+      background: rgba(255, 255, 255, 0.72);
+      color: #6b2144;
+      font-family: inherit;
+      font-size: 23px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      box-shadow: 0 6px 16px rgba(159, 82, 117, 0.1);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .key-btn:active {
+      background: rgba(244, 114, 182, 0.25);
+      transform: scale(0.92);
+    }
+    .key-btn.empty {
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      pointer-events: none;
+    }
+    .key-btn.del {
+      font-size: 19px;
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+      color: #9f5275;
+    }
+    .key-btn.del:active {
+      background: rgba(244, 114, 182, 0.16);
+    }
+
+    /* Soft ambient background hearts */
+    .bg-hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .bg-heart {
+      position: absolute;
+      bottom: -40px;
+      opacity: 0.28;
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      15% { opacity: 0.3; }
+      85% { opacity: 0.24; }
+      100% { transform: translateY(-110vh) rotate(25deg); opacity: 0; }
+    }
+
+    /* Auto-floating pleading words (no tap required) */
+    .floating-words {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+    .float-word {
+      position: absolute;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid rgba(139, 66, 99, 0.16);
+      font-size: 13px;
+      font-weight: 500;
+      font-style: italic;
+      color: #6b2144;
+      white-space: nowrap;
+      letter-spacing: 0.015em;
+      box-shadow: 0 4px 12px rgba(107, 33, 68, 0.08);
+      pointer-events: none;
+      animation: wordDrift linear infinite;
+    }
+    @keyframes wordDrift {
+      0% { transform: translateX(-20vw) translateY(0); opacity: 0; }
+      12% { opacity: 0.78; }
+      88% { opacity: 0.72; }
+      100% { transform: translateX(118vw) translateY(-28px); opacity: 0; }
+    }
+
+    /* Frameless centered content (no box) */
+    .content {
+      position: relative;
+      z-index: 5;
+      width: min(92vw, 390px);
+      text-align: center;
+    }
+
+    .char-wrap {
+      width: min(68vw, 245px);
+      height: min(60vw, 218px);
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 14px 26px rgba(190, 74, 120, 0.16));
+    }
+    svg#character {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .char-bob {
+      transform-origin: 85px 132px;
+      animation: gentleBob 2.6s ease-in-out infinite;
+    }
+    .char-bob.happy {
+      animation: happyJump 0.56s ease-in-out infinite;
+    }
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes happyJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-16px) scale(1.04); }
+    }
+
+    .tail-wag {
+      transform-origin: 112px 128px;
+      animation: tailWag 2.2s ease-in-out infinite;
+    }
+    .tail-wag.happy {
+      animation: tailWag 0.55s ease-in-out infinite;
+    }
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(12deg); }
+    }
+
+    .tear {
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .tear.show {
+      opacity: 0.95;
+      animation: tearDrop 1.2s ease-in infinite;
+    }
+    @keyframes tearDrop {
+      0% { transform: translateY(0); opacity: 0.95; }
+      100% { transform: translateY(15px); opacity: 0; }
+    }
+
+    h1 {
+      font-size: 27px;
+      font-weight: 700;
+      color: #6b2144;
+      letter-spacing: -0.015em;
+      margin-bottom: 24px;
+    }
+    .subtitle {
+      font-size: 15.5px;
+      color: #9f5275;
+      min-height: 24px;
+      margin-bottom: 26px;
+      line-height: 1.45;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: nowrap;
+      min-height: 76px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-yes {
+      padding: 14px 30px;
+      font-size: 16.5px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #f472b6 0%, #db2777 100%);
+      box-shadow: 0 12px 28px rgba(219, 39, 119, 0.34);
+      z-index: 6;
+    }
+    .btn-yes:hover {
+      box-shadow: 0 14px 32px rgba(219, 39, 119, 0.46);
+    }
+    .btn-yes:active {
+      transform: scale(0.95) !important;
+    }
+
+    .btn-no {
+      padding: 13px 24px;
+      font-size: 15px;
+      color: #833658;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid rgba(219, 39, 119, 0.24);
+      box-shadow: 0 8px 20px rgba(131, 54, 88, 0.12);
+      z-index: 20;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+    }
+    .btn-no.floating {
+      position: fixed;
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease, opacity 0.35s ease;
+    }
+
+    /* Success state */
+    .success-box {
+      display: none;
+      animation: popIn 0.45s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    .success-box.show {
+      display: block;
+    }
+    .ask-box.hide {
+      display: none;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.84); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .success-note {
+      font-size: 15.5px;
+      color: #8b4263;
+      line-height: 1.58;
+      margin-top: 8px;
+    }
+
+    /* Confetti canvas */
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 30;
+    }
+  </style>
+</head>
+<body>
+  <audio id="bgMusic" loop preload="auto" playsinline>
+    <source src="lagu.mp3" type="audio/mpeg" />
+  </audio>
+
+  <div class="lock-overlay" id="lockOverlay">
+    <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="#9f5275" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="11" width="16" height="10" rx="2.5" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+
+    <div class="pin-dots" id="pinDots">
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+    </div>
+
+    <div class="keypad">
+      <button type="button" class="key-btn" onclick="pressDigit('1')">1</button>
+      <button type="button" class="key-btn" onclick="pressDigit('2')">2</button>
+      <button type="button" class="key-btn" onclick="pressDigit('3')">3</button>
+      <button type="button" class="key-btn" onclick="pressDigit('4')">4</button>
+      <button type="button" class="key-btn" onclick="pressDigit('5')">5</button>
+      <button type="button" class="key-btn" onclick="pressDigit('6')">6</button>
+      <button type="button" class="key-btn" onclick="pressDigit('7')">7</button>
+      <button type="button" class="key-btn" onclick="pressDigit('8')">8</button>
+      <button type="button" class="key-btn" onclick="pressDigit('9')">9</button>
+      <button type="button" class="key-btn empty" tabindex="-1"></button>
+      <button type="button" class="key-btn" onclick="pressDigit('0')">0</button>
+      <button type="button" class="key-btn del" aria-label="Delete" onclick="pressDelete()">&#9003;</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var targetHash = 2113175477;
+      var input = "";
+      var checking = false;
+      var musicStarted = false;
+
+      function startMusic() {
+        var bgMusic = document.getElementById("bgMusic");
+        if (!bgMusic || (musicStarted && !bgMusic.paused)) return;
+        try {
+          bgMusic.muted = false;
+          bgMusic.volume = 0.75;
+          var p = bgMusic.play();
+          if (p && typeof p.then === "function") {
+            p.then(function () {
+              musicStarted = true;
+              window.removeEventListener("pointerdown", startMusic);
+              window.removeEventListener("click", startMusic);
+            }).catch(function () {});
+          }
+        } catch (err) {}
+      }
+
+      function calcHash(s) {
+        var h = 5381;
+        for (var i = 0; i < s.length; i++) {
+          h = (((h << 5) + h) + s.charCodeAt(i)) >>> 0;
+        }
+        return h;
+      }
+
+      function renderDots(isError) {
+        var dots = document.querySelectorAll("#pinDots .pin-dot");
+        for (var i = 0; i < dots.length; i++) {
+          dots[i].classList.remove("filled", "error");
+          if (isError) {
+            dots[i].classList.add("error");
+          } else if (i < input.length) {
+            dots[i].classList.add("filled");
+          }
+        }
+      }
+
+      function checkPin() {
+        checking = true;
+        if (calcHash(input) === targetHash) {
+          // Start lagu.mp3 right on the unlock gesture
+          startMusic();
+          setTimeout(function () {
+            var ov = document.getElementById("lockOverlay");
+            if (ov) ov.classList.add("hidden");
+          }, 180);
+          // Silent fallback if browser blocked playback on key event
+          window.addEventListener("pointerdown", startMusic);
+          window.addEventListener("click", startMusic);
+        } else {
+          renderDots(true);
+          var row = document.getElementById("pinDots");
+          if (row) {
+            row.classList.remove("shake");
+            void row.offsetWidth;
+            row.classList.add("shake");
+          }
+          setTimeout(function () {
+            input = "";
+            renderDots(false);
+            checking = false;
+          }, 520);
+        }
+      }
+
+      window.pressDigit = function (d) {
+        if (checking || input.length >= 6) return;
+        input += d;
+        renderDots(false);
+        if (input.length === 6) checkPin();
+      };
+
+      window.pressDelete = function () {
+        if (checking || input.length === 0) return;
+        input = input.slice(0, -1);
+        renderDots(false);
+      };
+
+      document.addEventListener("keydown", function (e) {
+        var ov = document.getElementById("lockOverlay");
+        if (!ov || ov.classList.contains("hidden")) return;
+        if (e.key >= "0" && e.key <= "9") {
+          window.pressDigit(e.key);
+        } else if (e.key === "Backspace") {
+          window.pressDelete();
+        }
+      });
+    })();
+  </script>
+  <div class="bg-hearts" id="bgHearts"></div>
+  <div class="floating-words" id="floatingWords"></div>
+  <canvas id="confetti"></canvas>
+
+  <div class="scene">
+    <div class="content">
+      <div class="char-wrap">
+        <svg id="character" viewBox="0 0 170 155" xmlns="http://www.w3.org/2000/svg">
+          <g class="char-bob" id="charBob">
+            <!-- Wagging cat tail -->
+            <path class="tail-wag" id="catTail" d="M 110 128 C 138 126, 152 104, 144 82 C 141 75, 132 76, 134 84 C 139 98, 128 114, 108 116 Z" fill="#f7e3d4" />
+
+            <!-- Body -->
+            <ellipse cx="85" cy="126" rx="34" ry="23" fill="#f7e3d4" />
+            <ellipse cx="85" cy="128" rx="19" ry="13" fill="#fffaf5" />
+
+            <!-- Pointed Cat Ears -->
+            <path d="M 46 66 L 38 24 Q 37 18 43 21 L 72 44 Z" fill="#f7e3d4" stroke="#f7e3d4" stroke-width="5" stroke-linejoin="round" />
+            <path d="M 48 56 L 43 30 L 64 46 Z" fill="#f9a8c4" />
+
+            <path d="M 124 66 L 132 24 Q 133 18 127 21 L 98 44 Z" fill="#f7e3d4" stroke="#f7e3d4" stroke-width="5" stroke-linejoin="round" />
+            <path d="M 122 56 L 127 30 L 106 46 Z" fill="#f9a8c4" />
+
+            <!-- Cat Head -->
+            <ellipse cx="85" cy="79" rx="48" ry="40" fill="#fff1e6" />
+
+            <!-- Cute forehead tabby stripes -->
+            <path d="M 85 41 L 85 52" stroke="#e4bfa8" stroke-width="4" stroke-linecap="round" />
+            <path d="M 73 43 L 75 51" stroke="#e4bfa8" stroke-width="3.6" stroke-linecap="round" />
+            <path d="M 97 43 L 95 51" stroke="#e4bfa8" stroke-width="3.6" stroke-linecap="round" />
+
+            <!-- Blush cheeks -->
+            <ellipse cx="52" cy="89" rx="9.5" ry="5.5" fill="#f9a8c4" opacity="0.68" />
+            <ellipse cx="118" cy="89" rx="9.5" ry="5.5" fill="#f9a8c4" opacity="0.68" />
+
+            <!-- Whiskers -->
+            <g stroke="#d4aa95" stroke-width="2" stroke-linecap="round" opacity="0.9">
+              <path d="M 44 82 L 24 79" />
+              <path d="M 43 88 L 22 89" />
+              <path d="M 46 94 L 28 99" />
+              <path d="M 126 82 L 146 79" />
+              <path d="M 127 88 L 148 89" />
+              <path d="M 124 94 L 142 99" />
+            </g>
+
+            <!-- Eyes (normal / sad) -->
+            <g id="eyesNormal">
+              <circle cx="65" cy="76" r="6" fill="#472a36" />
+              <circle cx="62.8" cy="73.8" r="2.2" fill="#ffffff" />
+              <circle cx="105" cy="76" r="6" fill="#472a36" />
+              <circle cx="102.8" cy="73.8" r="2.2" fill="#ffffff" />
+            </g>
+
+            <!-- Eyes (happy curved) -->
+            <g id="eyesHappy" style="display:none;">
+              <path d="M 56 77 Q 65 67 74 77" fill="none" stroke="#472a36" stroke-width="3.8" stroke-linecap="round" />
+              <path d="M 96 77 Q 105 67 114 77" fill="none" stroke="#472a36" stroke-width="3.8" stroke-linecap="round" />
+            </g>
+
+            <!-- Eyebrows (change angle when pleading) -->
+            <path id="browL" d="M 56 64 Q 65 62 71 65" fill="none" stroke="#b58370" stroke-width="2.5" stroke-linecap="round" />
+            <path id="browR" d="M 114 64 Q 105 62 99 65" fill="none" stroke="#b58370" stroke-width="2.5" stroke-linecap="round" />
+
+            <!-- Tears -->
+            <path id="tearL" class="tear" d="M 60 82 C 57 86, 57 92, 60 92 C 63 92, 63 86, 60 82 Z" fill="#93c5fd" />
+            <path id="tearR" class="tear" d="M 110 82 C 107 86, 107 92, 110 92 C 113 92, 113 86, 110 82 Z" fill="#93c5fd" />
+
+            <!-- Little pink triangle cat nose -->
+            <path d="M 85 89 L 80 83 Q 85 81 90 83 Z" fill="#f472b6" />
+
+            <!-- Mouth (cat 'w' / sad -> smile) -->
+            <path id="mouth" d="M 76 95 Q 85 90 94 95" fill="none" stroke="#613946" stroke-width="2.7" stroke-linecap="round" />
+
+            <!-- Little paws holding heart -->
+            <g id="pawHeart">
+              <path d="M 85 128 C 85 128, 70 118.5, 70 109 C 70 103.5, 74.5 99.8, 79.3 99.8 C 82.2 99.8, 84 101.5, 85 103.4 C 86 101.5, 87.8 99.8, 90.7 99.8 C 95.5 99.8, 100 103.5, 100 109 C 100 118.5, 85 128, 85 128 Z" fill="#f472b6" />
+              <ellipse cx="66" cy="117" rx="8.5" ry="7.2" fill="#fff1e6" />
+              <ellipse cx="104" cy="117" rx="8.5" ry="7.2" fill="#fff1e6" />
+            </g>
+
+            <!-- Sparkle hearts above head when happy -->
+            <g id="happySparkles" style="display:none;">
+              <path d="M 28 38 C 28 38, 19 31.8, 19 25.6 C 19 22.3, 21.6 20, 24.5 20 C 26.3 20, 27.4 21, 28 22.2 C 28.6 21, 29.7 20, 31.5 20 C 34.4 20, 37 22.3, 37 25.6 C 37 31.8, 28 38, 28 38 Z" fill="#f472b6" />
+              <path d="M 143 34 C 143 34, 136 29.2, 136 24.5 C 136 21.9, 138 20.2, 140.3 20.2 C 141.7 20.2, 142.5 21, 143 21.9 C 143.5 21, 144.3 20.2, 145.7 20.2 C 148 20.2, 150 21.9, 150 24.5 C 150 29.2, 143 34, 143 34 Z" fill="#ec4899" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="ask-box" id="askBox">
+        <h1 id="titleText">Im sorry</h1>
+        
+        <div class="btn-row">
+          <button type="button" class="btn btn-yes" id="yesBtn" onclick="acceptApology()">Yes, okay</button>
+          <button type="button" class="btn btn-no" id="noBtn" onclick="dodgeNo()">No</button>
+        </div>
+      </div>
+
+      <div class="success-box" id="successBox">
+        <h1>Thank you!</h1>
+        <p class="success-note">
+          I really mean it, I'm sorry.<br />
+          I'll do better next time. ❤️
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Soft floating background hearts
+      var bg = document.getElementById("bgHearts");
+      var colors = ["#f9a8d4", "#f472b6", "#c4b5fd", "#fbcfe8"];
+      for (var i = 0; i < 18; i++) {
+        var h = document.createElement("div");
+        h.className = "bg-heart";
+        var sz = 14 + Math.random() * 18;
+        h.style.left = (Math.random() * 96) + "%";
+        h.style.width = sz + "px";
+        h.style.height = sz + "px";
+        h.style.animationDuration = (9 + Math.random() * 9) + "s";
+        h.style.animationDelay = (-Math.random() * 12) + "s";
+        var col = colors[i % colors.length];
+        h.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="' + col + '" d="M12 21s-7.5-4.7-9.6-9C.6 8.2 3 4 7.2 4c2.1 0 3.7 1.1 4.8 2.6C13.1 5.1 14.7 4 16.8 4 21 4 23.4 8.2 21.6 12c-2.1 4.3-9.6 9-9.6 9z"/></svg>';
+        bg.appendChild(h);
+      }
+
+      // Auto-floating pleading words (appear gently without tapping)
+      var fw = document.getElementById("floatingWords");
+      var pleaWords = [
+        "please? 🥺",
+        "I'm sorry",
+        "don't stay mad",
+        "forgive me?",
+        "pretty please",
+        "my bad :(",
+        "talk to me?",
+        "promise I'll do better",
+        "still care about you",
+        "sorry again"
+      ];
+      for (var w = 0; w < pleaWords.length; w++) {
+        var span = document.createElement("span");
+        span.className = "float-word";
+        span.textContent = pleaWords[w];
+        span.style.left = "0";
+        span.style.top = (6 + (w * 9.1) % 84) + "%";
+        span.style.fontSize = (12 + (w % 3) * 1.5) + "px";
+        span.style.animationDuration = (14 + (w % 4) * 3.2) + "s";
+        span.style.animationDelay = (-w * 2.1) + "s";
+        fw.appendChild(span);
+      }
+
+      var noCount = 0;
+      var yesScale = 1;
+      var accepted = false;
+
+      window.dodgeNo = function () {
+        if (accepted) return;
+        noCount++;
+
+        var yesBtn = document.getElementById("yesBtn");
+        var noBtn = document.getElementById("noBtn");
+        var tearL = document.getElementById("tearL");
+        var tearR = document.getElementById("tearR");
+        var browL = document.getElementById("browL");
+        var browR = document.getElementById("browR");
+        var mouth = document.getElementById("mouth");
+
+        // Cat gets sadder / more pleading
+        browL.setAttribute("d", "M 55 67 Q 63 64 71 60");
+        browR.setAttribute("d", "M 115 67 Q 107 64 99 60");
+        mouth.setAttribute("d", "M 76 96 Q 85 89 94 96");
+        if (noCount >= 2) {
+          tearL.classList.add("show");
+          tearR.classList.add("show");
+        }
+
+        // Keep No button beside Yes, okay: Yes grows & No shrinks each tap
+        yesScale = Math.min(1.52, yesScale + 0.17);
+        yesBtn.style.transform = "scale(" + yesScale.toFixed(2) + ")";
+
+        if (noCount >= 3) {
+          // Fade out & remove No button after 3rd tap so only Yes, okay remains
+          noBtn.style.opacity = "0";
+          noBtn.style.pointerEvents = "none";
+          noBtn.style.transform = "scale(0.45)";
+          setTimeout(function () {
+            noBtn.style.display = "none";
+          }, 260);
+          return;
+        }
+
+        var noScale = Math.max(0.68, 1 - noCount * 0.16);
+        noBtn.style.transform = "scale(" + noScale.toFixed(2) + ")";
+      };
+
+      window.acceptApology = function () {
+        if (accepted) return;
+        accepted = true;
+
+        var askBox = document.getElementById("askBox");
+        var successBox = document.getElementById("successBox");
+        var noBtn = document.getElementById("noBtn");
+        var charBob = document.getElementById("charBob");
+        var catTail = document.getElementById("catTail");
+        var eyesNormal = document.getElementById("eyesNormal");
+        var eyesHappy = document.getElementById("eyesHappy");
+        var tearL = document.getElementById("tearL");
+        var tearR = document.getElementById("tearR");
+        var browL = document.getElementById("browL");
+        var browR = document.getElementById("browR");
+        var mouth = document.getElementById("mouth");
+        var happySparkles = document.getElementById("happySparkles");
+
+        askBox.classList.add("hide");
+        if (noBtn) noBtn.style.display = "none";
+        successBox.classList.add("show");
+
+        // Switch cat to joyful celebration
+        charBob.classList.add("happy");
+        catTail.classList.add("happy");
+        eyesNormal.style.display = "none";
+        eyesHappy.style.display = "block";
+        tearL.classList.remove("show");
+        tearR.classList.remove("show");
+        browL.setAttribute("d", "M 56 62 Q 65 57 71 62");
+        browR.setAttribute("d", "M 114 62 Q 105 57 99 62");
+        mouth.setAttribute("d", "M 73 91 Q 79 99 85 92 Q 91 99 97 91");
+        happySparkles.style.display = "block";
+        if (fw) fw.style.display = "none";
+
+        launchConfetti();
+      };
+
+      // Heart & pastel confetti burst
+      function launchConfetti() {
+        var canvas = document.getElementById("confetti");
+        var ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        var palette = ["#f472b6", "#fb7185", "#c084fc", "#fde047", "#fda4af", "#ffffff"];
+        var pieces = [];
+        for (var i = 0; i < 120; i++) {
+          pieces.push({
+            x: canvas.width * 0.5 + (Math.random() - 0.5) * 120,
+            y: canvas.height * 0.45,
+            vx: (Math.random() - 0.5) * 12,
+            vy: -7 - Math.random() * 10,
+            sz: 6 + Math.random() * 7,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.22,
+            col: palette[i % palette.length],
+            heart: i % 3 === 0
+          });
+        }
+
+        function drawHeart(x, y, s, col, rot) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.35);
+          ctx.bezierCurveTo(-s, -s * 0.4, -s * 0.5, -s * 1.1, 0, -s * 0.45);
+          ctx.bezierCurveTo(s * 0.5, -s * 1.1, s, -s * 0.4, 0, s * 0.35);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        var frames = 0;
+        function tick() {
+          frames++;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (var i = 0; i < pieces.length; i++) {
+            var p = pieces[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.28;
+            p.vx *= 0.99;
+            p.rot += p.vr;
+            if (p.heart) {
+              drawHeart(p.x, p.y, p.sz, p.col, p.rot);
+            } else {
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.col;
+              ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6);
+              ctx.restore();
+            }
+          }
+          if (frames < 190) {
+            requestAnimationFrame(tick);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+    })();
+  </script>
+</body>
+</html>
